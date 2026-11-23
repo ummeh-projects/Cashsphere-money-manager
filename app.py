@@ -767,24 +767,24 @@ elif nav_option == "Setting":
       "🇵🇭 Philippines - PHP (₱)",
       "🇹🇷 Turkey - TRY (₺)",
   ]
-     def update_currency():
-    st.session_state["currency"] = st.session_state["currency_selector"]
-
-  curr_idx = (
+curr_idx = (
       currencies.index(st.session_state["currency"])
       if st.session_state["currency"] in currencies
       else 0
   )
 
-  st.selectbox(
+  selected_curr = st.selectbox(
       "Select your currency",
       currencies,
       index=curr_idx,
       key="currency_selector",
-      on_change=update_currency,
   )
 
-  st.caption(f"Current active currency: *{st.session_state['currency']}*")
+  if selected_curr != st.session_state["currency"]:
+    st.session_state["currency"] = selected_curr
+    st.rerun()
+
+  st.caption(f"Current active currency: **{st.session_state['currency']}**")
 
   st.markdown("---")
   orange_header("📥 Dashboard & Data Export (Excel / CSV)", "h4")
@@ -826,3 +826,4 @@ st.markdown(
     "<div style='height: 300px; width: 100%;'></div>", unsafe_allow_html=True
 
 )
+
