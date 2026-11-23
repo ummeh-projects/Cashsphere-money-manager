@@ -157,7 +157,7 @@ def load_data():
   if os.path.exists(DATA_FILE):
     try:
       df = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
-    except:
+    except Exception:
       df = pd.read_csv(DATA_FILE, encoding="latin1")
     if not df.empty and "Date" in df.columns:
       df["Date"] = pd.to_datetime(df["Date"]).dt.date
@@ -192,7 +192,7 @@ if "nav" in query_params:
 active_tab = st.session_state["nav_choice"]
 
 curr = st.session_state["currency"]
-cur_symbol = curr.split(" - ")[-1].split(" ")[0].replace("(", "").replace(")", "")
+cur_symbol = curr.split(" - ")[-1].strip()
 df = st.session_state["transactions"]
 
 # ==========================================
@@ -236,21 +236,18 @@ nav_html = (
     " #e2e8f0;z-index:999999;}.p-item{text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;cursor:pointer;transition:transform"
     ' 0.2s ease;}.p-item:hover{transform:translateY(-3px);}.p-icon{width:22px;height:22px;margin-bottom:3px;}.p-text{font-size:11px;font-family:sans-serif;}</style>'
     '<div class="p-nav">'
-    # Home Tab
     f'<a href="?nav=Home" target="_self" class="p-item" style="color: {c_home};">'
     f'<svg class="p-icon" viewBox="0 0 24 24" fill="none" stroke="{c_home}"'
     ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path'
     ' d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline'
     ' points="9 22 9 12 15 12 15 22"/></svg>'
     f'<div class="p-text" style="font-weight: {w_home};">Home</div></a>'
-    # Personal Tab
     f'<a href="?nav=Personal" target="_self" class="p-item" style="color: {c_pers};">'
     f'<svg class="p-icon" viewBox="0 0 24 24" fill="none" stroke="{c_pers}"'
     ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path'
     ' d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7"'
     ' r="4"/></svg>'
     f'<div class="p-text" style="font-weight: {w_pers};">Personal</div></a>'
-    # Business Tab
     f'<a href="?nav=Business" target="_self" class="p-item" style="color: {c_biz};">'
     f'<svg class="p-icon" viewBox="0 0 24 24" fill="none" stroke="{c_biz}"'
     ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect'
@@ -260,7 +257,6 @@ nav_html = (
     ' d="M12 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path'
     ' d="M12 14h.01"/></svg>'
     f'<div class="p-text" style="font-weight: {w_biz};">Business</div></a>'
-    # Setting Tab
     f'<a href="?nav=Setting" target="_self" class="p-item" style="color: {c_set};">'
     f'<svg class="p-icon" viewBox="0 0 24 24" fill="none" stroke="{c_set}"'
     ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path'
@@ -380,21 +376,19 @@ elif nav_option == "Personal":
   pers_df = df[df["Module"] == "Personal"]
   if not pers_df.empty:
     st.markdown("---")
-    
-    # TABLES FIRST (Ledger on top)
     orange_header("📋 Personal Ledger", "h3")
-    
+
     pers_df_sorted = pers_df.copy()
     pers_df_sorted["Date_parsed"] = pd.to_datetime(pers_df_sorted["Date"])
     pers_df_sorted["Month_Name"] = pers_df_sorted["Date_parsed"].dt.strftime("%B %Y")
-    
+
     for month_name, group in pers_df_sorted.groupby("Month_Name"):
       st.markdown(
           f"<h4 style='color: #1e3a8a; font-weight: bold; margin-top: 15px;"
           f" margin-bottom: 8px;'>📅 Month: {month_name}</h4>",
           unsafe_allow_html=True,
       )
-      edited_sub = st.data_editor(
+      st.data_editor(
           group.drop(columns=["Module", "Date_parsed", "Month_Name"]),
           num_rows="dynamic",
           use_container_width=True,
@@ -414,7 +408,7 @@ elif nav_option == "Personal":
     c2.metric("Total Expenses", f"{cur_symbol} {p_expense:,.2f}")
 
     if p_expense > 0:
-      days_runway = (p_remain / p_expense) * 30 if p_expense > 0 else 0
+      days_runway = (p_remain / p_expense) * 30 if p_remain > 0 else 0
       c3.metric("Estimated Runway", f"~{max(0, days_runway):.0f} Days")
 
     orange_header("📊 Personal Category-wise Bar Chart", "h4")
@@ -459,7 +453,7 @@ elif nav_option == "Personal":
         ),
         title_font=dict(color="#1e3a8a", weight="bold"),
     )
-    
+
     st.plotly_chart(
         fig_pers_bar,
         use_container_width=True,
@@ -471,46 +465,45 @@ elif nav_option == "Personal":
     )
 
     orange_header("🥧 Category-wise Percentage Breakdown", "h4")
-    if not pers_df.empty:
-      fig_pie = px.pie(
-          pers_df,
-          names="Category",
-          values="Amount",
-          hole=0.4,
-          color_discrete_sequence=[
-              "#14b8a6",
-              "#4f46e5",
-              "#db2777",
-              "#84cc16",
-              "#7c3aed",
-              "#06b6d4",
-              "#f59e0b",
-          ],
-      )
-      fig_pie.update_layout(
-          plot_bgcolor="#ffffff",
-          paper_bgcolor="#ffffff",
-          font=dict(color="#1e3a8a", size=13, family="sans-serif", weight="bold"),
-          margin=dict(t=50, b=40, l=20, r=20),
-          showlegend=False,
-          autosize=True,
-      )
-      fig_pie.update_traces(
-          textfont=dict(
-              color="#1e3a8a", size=13, family="sans-serif", weight="bold"
-          ),
-          textinfo="percent+label",
-      )
-      
-      st.plotly_chart(
-          fig_pie,
-          use_container_width=True,
-          config={
-              "displayModeBar": False,
-              "scrollZoom": False,
-              "staticPlot": True,
-          },
-      )
+    fig_pie = px.pie(
+        pers_df,
+        names="Category",
+        values="Amount",
+        hole=0.4,
+        color_discrete_sequence=[
+            "#14b8a6",
+            "#4f46e5",
+            "#db2777",
+            "#84cc16",
+            "#7c3aed",
+            "#06b6d4",
+            "#f59e0b",
+        ],
+    )
+    fig_pie.update_layout(
+        plot_bgcolor="#ffffff",
+        paper_bgcolor="#ffffff",
+        font=dict(color="#1e3a8a", size=13, family="sans-serif", weight="bold"),
+        margin=dict(t=50, b=40, l=20, r=20),
+        showlegend=False,
+        autosize=True,
+    )
+    fig_pie.update_traces(
+        textfont=dict(
+            color="#1e3a8a", size=13, family="sans-serif", weight="bold"
+        ),
+        textinfo="percent+label",
+    )
+
+    st.plotly_chart(
+        fig_pie,
+        use_container_width=True,
+        config={
+            "displayModeBar": False,
+            "scrollZoom": False,
+            "staticPlot": True,
+        },
+    )
 
     orange_header("🎯 Set Specific Savings Goal", "h4")
     g_col1, g_col2 = st.columns(2)
@@ -585,21 +578,19 @@ elif nav_option == "Business":
   biz_df = df[df["Module"] == "Business"]
   if not biz_df.empty:
     st.markdown("---")
-    
-    # TABLES FIRST (Business Ledger on top)
     orange_header("📋 Business Ledger", "h3")
-    
+
     biz_df_sorted = biz_df.copy()
     biz_df_sorted["Date_parsed"] = pd.to_datetime(biz_df_sorted["Date"])
     biz_df_sorted["Month_Name"] = biz_df_sorted["Date_parsed"].dt.strftime("%B %Y")
-    
+
     for month_name, group in biz_df_sorted.groupby("Month_Name"):
       st.markdown(
           f"<h4 style='color: #1e3a8a; font-weight: bold; margin-top: 15px;"
           f" margin-bottom: 8px;'>📅 Month: {month_name}</h4>",
           unsafe_allow_html=True,
       )
-      edited_sub = st.data_editor(
+      st.data_editor(
           group.drop(columns=["Module", "Date_parsed", "Month_Name"]),
           num_rows="dynamic",
           use_container_width=True,
@@ -676,7 +667,7 @@ elif nav_option == "Business":
         ),
         title_font=dict(color="#1e3a8a", weight="bold"),
     )
-    
+
     st.plotly_chart(
         fig_biz_bar,
         use_container_width=True,
@@ -698,7 +689,7 @@ elif nav_option == "Business":
 
       highest_field = cost_summary.iloc[0]["Category"]
       highest_amt = cost_summary.iloc[0]["Amount"]
-      
+
       st.markdown(
           f"""<div style="background-color: #fef9c3; border-left: 5px solid #ca8a04; padding: 12px; border-radius: 6px; color: #451a03; font-weight: bold; margin-top: 10px;">
               💡 <b>Cost-Cutting Advice:</b> Your highest expenditure is in <b>{highest_field}</b> ({cur_symbol} {highest_amt:,.2f}). Reducing costs here will improve business profitability!
@@ -767,8 +758,8 @@ elif nav_option == "Setting":
       "🇵🇭 Philippines - PHP (₱)",
       "🇹🇷 Turkey - TRY (₺)",
   ]
-    
-curr_idx = (
+
+  curr_idx = (
       currencies.index(st.session_state["currency"])
       if st.session_state["currency"] in currencies
       else 0
@@ -825,8 +816,4 @@ curr_idx = (
 # ==========================================
 st.markdown(
     "<div style='height: 300px; width: 100%;'></div>", unsafe_allow_html=True
-
 )
-
-
-
