@@ -767,6 +767,7 @@ elif nav_option == "Setting":
       "🇵🇭 Philippines - PHP (₱)",
       "🇹🇷 Turkey - TRY (₺)",
   ]
+    
 curr_idx = (
       currencies.index(st.session_state["currency"])
       if st.session_state["currency"] in currencies
@@ -826,5 +827,6 @@ st.markdown(
     "<div style='height: 300px; width: 100%;'></div>", unsafe_allow_html=True
 
 )
+
 
 
