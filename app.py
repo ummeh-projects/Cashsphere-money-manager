@@ -149,8 +149,30 @@ def orange_header(text, tag="h3"):
   )
 
 
-# Local CSV file for data persistence
+# Local files for persistence
 DATA_FILE = "all_financial_records.csv"
+CURRENCY_FILE = "selected_currency.txt"
+DEFAULT_CURRENCY = "🇧🇩 Bangladesh - BDT (৳)"
+
+
+def load_saved_currency():
+  if os.path.exists(CURRENCY_FILE):
+    try:
+      with open(CURRENCY_FILE, "r", encoding="utf-8") as f:
+        saved = f.read().strip()
+        if saved:
+          return saved
+    except Exception:
+      pass
+  return DEFAULT_CURRENCY
+
+
+def save_currency_to_file(curr_val):
+  try:
+    with open(CURRENCY_FILE, "w", encoding="utf-8") as f:
+      f.write(curr_val)
+  except Exception:
+    pass
 
 
 def load_data():
@@ -175,8 +197,8 @@ def save_data(df):
 if "transactions" not in st.session_state:
   st.session_state["transactions"] = load_data()
 
-if "currency" not in st.session_state:
-  st.session_state["currency"] = "🇧🇩 Bangladesh - BDT (৳)"
+if "currency" not in st.session_state or not st.session_state["currency"]:
+  st.session_state["currency"] = load_saved_currency()
 
 if "user_email" not in st.session_state:
   st.session_state["user_email"] = None
@@ -759,22 +781,21 @@ elif nav_option == "Setting":
       "🇹🇷 Turkey - TRY (₺)",
   ]
 
-  curr_idx = (
-      currencies.index(st.session_state["currency"])
-      if st.session_state["currency"] in currencies
-      else 0
-  )
+  current_val = load_saved_currency()
+  curr_idx = currencies.index(current_val) if current_val in currencies else 0
 
-  selected_curr = st.selectbox(
+  def on_currency_change():
+    picked = st.session_state["currency_picker"]
+    save_currency_to_file(picked)
+    st.session_state["currency"] = picked
+
+  st.selectbox(
       "Select your currency",
       currencies,
       index=curr_idx,
-      key="currency_selector",
+      key="currency_picker",
+      on_change=on_currency_change,
   )
-
-  if selected_curr != st.session_state["currency"]:
-    st.session_state["currency"] = selected_curr
-    st.rerun()
 
   st.caption(f"Current active currency: **{st.session_state['currency']}**")
 
@@ -807,7 +828,10 @@ elif nav_option == "Setting":
   if st.button("🗑️ Reset All Data"):
     if os.path.exists(DATA_FILE):
       os.remove(DATA_FILE)
+    if os.path.exists(CURRENCY_FILE):
+      os.remove(CURRENCY_FILE)
     st.session_state["transactions"] = load_data()
+    st.session_state["currency"] = DEFAULT_CURRENCY
     st.success("All data has been reset successfully!")
     st.rerun()
 
