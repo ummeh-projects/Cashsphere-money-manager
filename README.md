@@ -3,7 +3,7 @@
 A personal and business financial tracking web application built with **Python**, **Streamlit**, **Pandas**, and **Plotly**.
 
 ## 🔗 Live App
-([https://cashsphere-money-manager-mhd3jv6bjfaas7bf2fv6h6.streamlit.app](https://cashsphere-money-manager-mhd3jv6bjfaas7bf2fv6h6.streamlit.app))
+**[🚀 Launch CashSphere Live App](https://cashsphere-money-manager-mhd3jv6bjfaas7bf2fv6h6.streamlit.app)**
 
 ## ✨ Key Features
 * **Home Dashboard:** Real-time net balance, total income, total expenditure, financial risk/safe status alert, and savings goal reminders.
